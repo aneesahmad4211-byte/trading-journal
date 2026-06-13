@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Trade Journal">
+    <link rel="manifest" href="data:application/json,{%22name%22:%22Trade Journal%22,%22short_name%22:%22Trade Journal%22,%22start_url%22:%22./%22,%22display%22:%22standalone%22,%22background_color%22:%22%230f172a%22,%22theme_color%22:%2310b981%22}">
+    <title>Trading Journal - @aneesict_pro</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #e2e8f0; padding: 10px; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        .alert-box { background: #10b981; color: white; padding: 10px; border-radius: 8px; margin-bottom: 10px; text-align: center; font-weight: bold; font-size: 12px; }
+        .saved { display: inline-block; background: #059669; padding: 4px 8px; border-radius: 4px; font-size: 10px; animation: fadeOut 2s; }
+        @keyframes fadeOut { 0% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; } }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+        .box { background: #1e293b; border: 1px solid #334155; padding: 10px; border-radius: 6px; }
+        .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+        .stat { background: #1e293b; padding: 6px; border-radius: 4px; text-align: center; border: 1px solid #334155; }
+        .stat-label { font-size: 9px; color: #94a3b8; }
+        .stat-value { font-size: 14px; font-weight: bold; color: #10b981; margin-top: 2px; }
+        .form-section { background: #1e293b; padding: 10px; border-radius: 6px; margin-bottom: 10px; border: 1px solid #334155; }
+        .form-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 6px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-size: 8px; color: #cbd5e1; margin-bottom: 2px; font-weight: bold; }
+        .form-group input, .form-group select, .form-group textarea { padding: 5px; background: #334155; border: 1px solid #475569; border-radius: 4px; color: #f1f5f9; font-size: 10px; font-family: inherit; }
+        .btn { padding: 6px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 10px; }
+        .btn-primary { background: #2563eb; color: white; width: 100%; }
+        .btn-success { background: #16a34a; color: white; flex: 1; }
+        .btn-danger { background: #dc2626; color: white; flex: 1; }
+        table { width: 100%; font-size: 9px; border-collapse: collapse; }
+        th { background: #0f172a; padding: 4px; text-align: left; color: #94a3b8; border-bottom: 1px solid #334155; }
+        td { padding: 4px; border-bottom: 1px solid #334155; }
+        @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } .form-row { grid-template-columns: 1fr; } .stat-grid { grid-template-columns: repeat(2, 1fr); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="alert-box">⏰ Time (ET): <span id="time">--:--</span> | <span id="saved"></span></div>
+        
+        <div class="grid">
+            <div class="box">
+                <strong>Balance</strong><br>
+                <div style="font-size: 16px; font-weight: bold; color: #10b981; margin-top: 6px;" id="balance">$100</div>
+            </div>
+            <div class="box">
+                <strong>Risk (5%)</strong><br>
+                <div style="font-size: 16px; font-weight: bold; color: #10b981; margin-top: 6px;">$<span id="risk">5.00</span></div>
+            </div>
+        </div>
+
+        <div class="stat-grid">
+            <div class="stat">
+                <div class="stat-label">Wins</div>
+                <div class="stat-value" id="wins">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Losses</div>
+                <div class="stat-value" style="color: #f87171;" id="losses">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Win %</div>
+                <div class="stat-value" style="color: #fbbf24;" id="winRate">0%</div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <div style="font-weight: bold; margin-bottom: 8px; font-size: 11px;">➕ Log Trade</div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Entry</label>
+                    <input type="number" id="entry" placeholder="20100" value="20100">
+                </div>
+                <div class="form-group">
+                    <label>SL (pts)</label>
+                    <input type="number" id="sl" placeholder="50" value="50">
+                </div>
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="type"><option value="long">📈 Long</option><option value="short">📉 Short</option></select>
+                </div>
+                <div class="form-group">
+                    <label>Setup</label>
+                    <select id="setup" onchange="autoFill()"><option value="">Select...</option><option value="Silver Bullet">Silver Bullet</option><option value="FPFvg">FPFvg</option></select>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 6px;">
+                <label>Reason</label>
+                <textarea id="reason" placeholder="SSL, BSL..." style="min-height: 35px;"></textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 6px;">
+                <label>Image</label>
+                <input type="file" id="img" accept="image/*">
+            </div>
+
+            <button class="btn btn-primary" onclick="addTrade()">✅ LOG TRADE</button>
+        </div>
+
+        <div style="background: #1e293b; padding: 10px; border-radius: 6px; border: 1px solid #334155;">
+            <div style="font-weight: bold; margin-bottom: 6px; font-size: 11px;">📋 Trades</div>
+            <div id="trades"></div>
+        </div>
+    </div>
+
+    <script>
+        let db, trades = [], balance = 100, lastAlarm = {};
+
+        // Init DB
+        const req = indexedDB.open('TJ', 1);
+        req.onupgradeneeded = e => {
+            const d = e.target.result;
+            if (!d.objectStoreNames.contains('trades')) d.createObjectStore('trades', {keyPath: 'id'});
+        };
+        req.onsuccess = e => {
+            db = e.target.result;
+            loadTrades();
+        };
+
+        function saveTrade(t) {
+            if (db) {
+                const tx = db.transaction('trades', 'readwrite');
+                tx.objectStore('trades').put(t);
+                document.getElementById('saved').innerHTML = '<span class="saved">✅ SAVED</span>';
+            }
+        }
+
+        function loadTrades() {
+            const tx = db.transaction('trades', 'readonly');
+            const req = tx.objectStore('trades').getAll();
+            req.onsuccess = () => {
+                trades = req.result.sort((a, b) => b.id - a.id);
+                balance = 100;
+                trades.forEach(t => { if (t.pl) balance += t.pl; });
+                update();
+            };
+        }
+
+        function autoFill() {
+            const s = document.getElementById('setup').value;
+            if (s) document.getElementById('reason').value = s;
+        }
+
+        function updateTime() {
+            const now = new Date();
+            const et = new Date(now.toLocaleString('en-US', {timeZone: 'America/New_York'}));
+            const h = String(et.getHours()).padStart(2, '0');
+            const m = String(et.getMinutes()).padStart(2, '0');
+            document.getElementById('time').textContent = h + ':' + m;
+        }
+
+        function addTrade() {
+            const e = parseFloat(document.getElementById('entry').value);
+            const sl = parseFloat(document.getElementById('sl').value);
+            const t = document.getElementById('type').value;
+            const r = document.getElementById('reason').value;
+            const img = document.getElementById('img').files[0];
+
+            if (!e || !sl || !r) { alert('Fill all!'); return; }
+
+            const now = new Date();
+            const et = new Date(now.toLocaleString('en-US', {timeZone: 'America/New_York'}));
+            const date = et.toLocaleDateString('en-GB');
+            const time = et.toLocaleTimeString('en-US', {hour: '2-digit', minute: '2-digit', hour12: true});
+            const risk = balance * 0.05;
+            const tp = sl * 3;
+            const profit = risk * 3;
+
+            const trade = {
+                id: Date.now(),
+                date, time, e, sl, tp, t, r,
+                risk: risk.toFixed(2),
+                profit: profit.toFixed(2),
+                result: null,
+                pl: null,
+                image: null
+            };
+
+            if (img) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    trade.image = ev.target.result;
+                    trades.unshift(trade);
+                    saveTrade(trade);
+                    reset();
+                    update();
+                };
+                reader.readAsDataURL(img);
+            } else {
+                trades.unshift(trade);
+                saveTrade(trade);
+                reset();
+                update();
+            }
+        }
+
+        function reset() {
+            document.getElementById('entry').value = '';
+            document.getElementById('sl').value = '50';
+            document.getElementById('reason').value = '';
+            document.getElementById('setup').value = '';
+            document.getElementById('img').value = '';
+        }
+
+        function mark(id, res) {
+            const t = trades.find(x => x.id === id);
+            if (t) {
+                t.result = res;
+                t.pl = res === 'win' ? parseFloat(t.profit) : -parseFloat(t.risk);
+                balance += t.pl;
+                saveTrade(t);
+                update();
+            }
+        }
+
+        function del(id) {
+            const t = trades.find(x => x.id === id);
+            if (t && t.pl) balance -= t.pl;
+            trades = trades.filter(x => x.id !== id);
+            if (db) {
+                const tx = db.transaction('trades', 'readwrite');
+                tx.objectStore('trades').delete(id);
+            }
+            update();
+        }
+
+        function view(src) {
+            const m = document.createElement('div');
+            m.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.9); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 10px;';
+            m.innerHTML = `<div style="position: relative; max-width: 90%; max-height: 90%;"><img src="${src}" style="max-width: 100%; max-height: 100%; border-radius: 8px;"><button onclick="this.closest('div').parentElement.remove()" style="position: absolute; top: 10px; right: 10px; background: #dc2626; color: white; border: none; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; font-weight: bold; font-size: 18px;">×</button></div>`;
+            document.body.appendChild(m);
+        }
+
+        function update() {
+            const w = trades.filter(x => x.result === 'win').length;
+            const l = trades.filter(x => x.result === 'loss').length;
+            const d = trades.filter(x => x.result).length;
+            const wr = d ? ((w / d) * 100).toFixed(0) : 0;
+
+            document.getElementById('balance').textContent = '$' + balance.toFixed(2);
+            document.getElementById('risk').textContent = (balance * 0.05).toFixed(2);
+            document.getElementById('wins').textContent = w;
+            document.getElementById('losses').textContent = l;
+            document.getElementById('winRate').textContent = wr + '%';
+
+            let html = '<table><thead><tr><th>Date</th><th>Time</th><th>Type</th><th>Entry</th><th>SL/TP</th><th>Reason</th><th>Risk</th><th>Img</th><th>Result</th><th>P&L</th><th>Act</th></tr></thead><tbody>';
+
+            trades.forEach(t => {
+                const res = !t.result ? 
+                    `<button class="btn btn-success" style="padding:3px 5px;font-size:8px;" onclick="mark(${t.id},'win')">W</button><button class="btn btn-danger" style="padding:3px 5px;font-size:8px;" onclick="mark(${t.id},'loss')">L</button>` :
+                    `<span style="color: ${t.result === 'win' ? '#4ade80' : '#f87171'}; font-weight: bold;">${t.result.toUpperCase()}</span>`;
+                
+                const pl = t.pl ? (t.pl >= 0 ? '+$' : '$') + t.pl.toFixed(2) : '-';
+                const imgBtn = t.image ? `<button style="background: #10b981; color: white; border: none; border-radius: 3px; padding: 2px; cursor: pointer; font-size: 9px;" onclick="view('${t.image}')">📷</button>` : '-';
+                
+                html += `<tr><td>${t.date}</td><td>${t.time}</td><td style="color: ${t.t === 'long' ? '#4ade80' : '#f87171'}; font-weight: bold;">${t.t === 'long' ? '📈' : '📉'}</td><td>${t.e}</td><td>${t.sl}/${t.tp}</td><td>${t.r.substring(0, 10)}</td><td>$${t.risk}</td><td>${imgBtn}</td><td>${res}</td><td style="color: ${t.pl >= 0 ? '#4ade80' : '#f87171'}">${pl}</td><td><button class="btn" style="background: #475569; color: white; padding: 3px 5px; font-size: 8px;" onclick="del(${t.id})">🗑️</button></td></tr>`;
+            });
+
+            html += '</tbody></table>';
+            document.getElementById('trades').innerHTML = html || '<div style="text-align: center; padding: 12px; color: #94a3b8; font-size: 10px;">No trades yet</div>';
+        }
+
+        setInterval(updateTime, 1000);
+        updateTime();
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('data:application/javascript,self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(clients.claim()));').catch(() => {});
+    </script>
+</body>
+</html>
